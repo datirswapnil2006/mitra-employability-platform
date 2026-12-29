@@ -33,11 +33,17 @@ const settingsRoutes = require('./modules/settings/settings.routes');
 
 const app = express();
 
-// Ensure uploads directories exist
-const uploadsDir = path.join(__dirname, 'uploads');
+// Ensure uploads directories exist (use /tmp on Vercel read-only filesystem)
+const uploadsDir = process.env.VERCEL
+  ? path.join('/tmp', 'uploads')
+  : path.join(__dirname, 'uploads');
 const profilesUploadDir = path.join(uploadsDir, 'profiles');
-if (!fs.existsSync(profilesUploadDir)) {
-  fs.mkdirSync(profilesUploadDir, { recursive: true });
+try {
+  if (!fs.existsSync(profilesUploadDir)) {
+    fs.mkdirSync(profilesUploadDir, { recursive: true });
+  }
+} catch (fsErr) {
+  console.warn('[Uploads Dir Init Warning]:', fsErr.message);
 }
 
 // Middlewares
@@ -46,6 +52,16 @@ const cookieParser = require('./middleware/cookieMiddleware');
 app.use(cookieParser);
 app.use(express.json({ limit: '20mb' }));
 app.use(express.urlencoded({ extended: true, limit: '20mb' }));
+
+// Ensure DB connection is ready for serverless requests
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (err) {
+    res.status(500).json({ success: false, message: 'Database connection unavailable.' });
+  }
+});
 
 // Static serving for user uploads
 app.use('/uploads', express.static(uploadsDir));
@@ -84,19 +100,23 @@ app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 
-// Start Server & Connect Database
-const startServer = async () => {
-  await connectDB();
+// Start local HTTP server only when executed directly (not when imported by Vercel)
+if (require.main === module) {
+  const startServer = async () => {
+    await connectDB();
 
-  app.listen(PORT, () => {
-    console.log(`MITRA EMPLOYABILITY PORTAL API SERVER RUNNING ON PORT ${PORT}`);
-    console.log(`Health Check: http://localhost:${PORT}/api/health`);
-  });
+    app.listen(PORT, () => {
+      console.log(`MITRA EMPLOYABILITY PORTAL API SERVER RUNNING ON PORT ${PORT}`);
+      console.log(`Health Check: http://localhost:${PORT}/api/health`);
+    });
 
-  // Verify and seed initial data in background without delaying server startup
-  seedData().catch((err) => {
-    console.error('[System Init Error]:', err.message);
-  });
-};
+    // Verify and seed initial data in background without delaying server startup
+    seedData().catch((err) => {
+      console.error('[System Init Error]:', err.message);
+    });
+  };
 
-startServer();
+  startServer();
+}
+
+module.exports = app;
