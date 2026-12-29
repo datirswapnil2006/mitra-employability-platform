@@ -629,7 +629,7 @@ export const LoginPage = () => {
                         {/* Stylized Captcha Code Display */}
                         <div className="relative select-none px-3 py-1 bg-gradient-to-br from-slate-200 via-slate-100 to-slate-200 border-2 border-slate-300 rounded-lg overflow-hidden font-mono text-base font-black tracking-widest text-[#08284B] flex items-center justify-center shadow-inner min-w-[110px] h-9">
                           <div className="absolute inset-0 opacity-25 pointer-events-none bg-[radial-gradient(#08284B_1px,transparent_1px)] [background-size:4px_4px]" />
-                          <span className="relative z-10 italic line-through decoration-[#F8C85A] decoration-2">
+                          <span className="relative z-10 italic">
                             {captchaCode}
                           </span>
                         </div>
