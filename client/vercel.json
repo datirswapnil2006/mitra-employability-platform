@@ -2,11 +2,11 @@
   "rewrites": [
     {
       "source": "/api/:match*",
-      "destination": "https://api.mitraemployabilityportal.in/api/:match*"
+      "destination": "https://mitra-employability-platform-et4c.vercel.app/api/:match*"
     },
     {
       "source": "/uploads/:match*",
-      "destination": "https://api.mitraemployabilityportal.in/uploads/:match*"
+      "destination": "https://mitra-employability-platform-et4c.vercel.app/uploads/:match*"
     },
     {
       "source": "/(.*)",
