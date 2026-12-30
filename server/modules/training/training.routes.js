@@ -25,6 +25,7 @@ const {
   updateSubmodule,
   deleteSubmodule,
   getContentList,
+  getContentById,
   createContent,
   updateContent,
   deleteContent,
@@ -89,6 +90,7 @@ router.delete('/submodules/:id', protect, authorize('admin'), deleteSubmodule);
 
 // Content (Videos & Notes)
 router.get('/content', protect, requireCompleteProfile, getContentList);
+router.get('/content/:id', protect, requireCompleteProfile, getContentById);
 router.post('/content', protect, authorize('admin'), createContent);
 router.put('/content/:id', protect, authorize('admin'), updateContent);
 router.delete('/content/:id', protect, authorize('admin'), deleteContent);

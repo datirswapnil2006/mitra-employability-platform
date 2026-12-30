@@ -1394,6 +1394,17 @@ export const ContentManagementPage = () => {
       category: note.category || (selectedDomainCategory ? selectedDomainCategory.title : (selectedCommCategory ? selectedCommCategory.title : (selectedResumeCategory ? selectedResumeCategory.title : (selectedInterviewCategory ? selectedInterviewCategory.title : activeCategory))))
     });
     setIsNoteModalOpen(true);
+
+    if (!note.pdfUrl && !note.resourceUrl && note.hasPdf && note._id) {
+      api.getContentById(note._id).then((res) => {
+        if (res.success && res.content) {
+          const fullUrl = res.content.pdfUrl || res.content.resourceUrl || '';
+          if (fullUrl) {
+            setNoteForm((prev) => ({ ...prev, pdfUrl: fullUrl }));
+          }
+        }
+      }).catch(() => {});
+    }
   };
 
   const handlePdfFileSelect = (e) => {
@@ -1408,11 +1419,11 @@ export const ContentManagementPage = () => {
       return;
     }
 
-    // Strict 5MB limit check (5 * 1024 * 1024 bytes)
-    const maxSizeBytes = 5 * 1024 * 1024;
+    // Strict 3MB limit check (Base64 adds ~33%, keeping total JSON payload safely under Vercel's 4.5MB limit)
+    const maxSizeBytes = 3 * 1024 * 1024;
     if (file.size > maxSizeBytes) {
       const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
-      setPdfError(`File size (${sizeMB} MB) exceeds the 5MB limit. Please upload a PDF up to 5MB.`);
+      setPdfError(`File size (${sizeMB} MB) exceeds the 3MB direct upload limit. Please compress the PDF or paste an external PDF URL (e.g. Google Drive) below.`);
       return;
     }
 
@@ -5681,7 +5692,7 @@ export const ContentManagementPage = () => {
 
           {/* PDF File Upload Zone */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-700">PDF Document (Max 5MB) *</label>
+            <label className="block text-xs font-bold text-slate-700">PDF Document (Max 3MB Upload or External URL) *</label>
             <input
               type="file"
               ref={fileInputRef}
@@ -5691,17 +5702,30 @@ export const ContentManagementPage = () => {
             />
 
             {!noteForm.pdfUrl ? (
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                className="border-2 border-dashed border-slate-300 hover:border-rose-400 bg-slate-50 hover:bg-rose-50/30 rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2"
-              >
-                <div className="p-3 bg-rose-100 text-rose-600 rounded-full">
-                  <Upload className="w-5 h-5" />
+              <div className="space-y-2.5">
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  className="border-2 border-dashed border-slate-300 hover:border-rose-400 bg-slate-50 hover:bg-rose-50/30 rounded-2xl p-6 text-center cursor-pointer transition flex flex-col items-center justify-center gap-2"
+                >
+                  <div className="p-3 bg-rose-100 text-rose-600 rounded-full">
+                    <Upload className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <span className="text-xs font-bold text-slate-700 block">Click to upload PDF study notes</span>
+                    <span className="text-[11px] text-slate-400 block mt-0.5">PDF files (.pdf) up to 3MB</span>
+                  </div>
                 </div>
-                <div>
-                  <span className="text-xs font-bold text-slate-700 block">Click to upload PDF study notes</span>
-                  <span className="text-[11px] text-slate-400 block mt-0.5">Strictly PDF files (.pdf) up to 5MB</span>
-                </div>
+                <Input
+                  label="Or Paste External PDF URL (for files > 3MB)"
+                  placeholder="https://drive.google.com/file/d/.../preview or direct .pdf link"
+                  value={noteForm.pdfUrl.startsWith('data:') ? '' : noteForm.pdfUrl}
+                  onChange={(e) => setNoteForm((prev) => ({
+                    ...prev,
+                    pdfUrl: e.target.value,
+                    fileName: prev.fileName || 'External PDF Link',
+                    fileSize: e.target.value ? 'External URL' : ''
+                  }))}
+                />
               </div>
             ) : (
               <div className="p-3 bg-rose-50/60 border border-rose-200 rounded-2xl flex items-center justify-between gap-3">

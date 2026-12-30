@@ -761,8 +761,39 @@ exports.getContentList = async (req, res) => {
       }
     }
 
-    const contents = await LearningContent.find(filter).sort({ order: 1, createdAt: 1 });
-    res.json({ success: true, count: contents.length, contents });
+    const contents = await LearningContent.find(filter).sort({ order: 1, createdAt: 1 }).lean();
+    const lightweightContents = contents.map((item) => {
+      const hasDataPdf = Boolean(
+        (item.pdfUrl && item.pdfUrl.startsWith('data:')) ||
+        (item.resourceUrl && item.resourceUrl.startsWith('data:'))
+      );
+      const hasExternalPdf = Boolean(
+        (item.pdfUrl && !item.pdfUrl.startsWith('data:')) ||
+        (item.resourceUrl && !item.resourceUrl.startsWith('data:'))
+      );
+      return {
+        ...item,
+        hasPdf: hasDataPdf || hasExternalPdf,
+        pdfUrl: item.pdfUrl && item.pdfUrl.startsWith('data:') ? '' : item.pdfUrl,
+        resourceUrl: item.resourceUrl && item.resourceUrl.startsWith('data:') ? '' : item.resourceUrl
+      };
+    });
+    res.json({ success: true, count: lightweightContents.length, contents: lightweightContents });
+  } catch (err) {
+    res.status(500).json({ success: false, message: err.message });
+  }
+};
+
+exports.getContentById = async (req, res) => {
+  try {
+    const content = await LearningContent.findById(req.params.id);
+    if (!content) {
+      return res.status(404).json({ success: false, message: 'Content not found' });
+    }
+    if (req.user && req.user.role === 'student' && content.status !== 'published') {
+      return res.status(403).json({ success: false, message: 'Access denied to unpublished content' });
+    }
+    res.json({ success: true, content });
   } catch (err) {
     res.status(500).json({ success: false, message: err.message });
   }

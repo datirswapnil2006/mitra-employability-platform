@@ -419,6 +419,10 @@ export const api = {
     const res = await fetch(`${API_BASE}/training/content?${query}`, { headers: getHeaders() });
     return res.json();
   },
+  getContentById: async (id) => {
+    const res = await fetch(`${API_BASE}/training/content/${id}`, { headers: getHeaders() });
+    return res.json();
+  },
   createContent: async (data) => {
     const res = await fetch(`${API_BASE}/training/content`, {
       method: 'POST',

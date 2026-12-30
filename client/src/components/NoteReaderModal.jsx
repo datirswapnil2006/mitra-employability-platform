@@ -1,13 +1,49 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from './Modal';
 import Badge from './Badge';
 import Button from './Button';
-import { FileText, Download, ExternalLink, Clock, AlertCircle } from 'lucide-react';
+import { api } from '../services/api';
+import { FileText, Download, ExternalLink, Clock, AlertCircle, Loader2 } from 'lucide-react';
 
 export const NoteReaderModal = ({ note, isOpen, onClose }) => {
+  const [resolvedPdfUrl, setResolvedPdfUrl] = useState('');
+  const [loadingPdf, setLoadingPdf] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen || !note) {
+      setResolvedPdfUrl('');
+      setLoadingPdf(false);
+      return;
+    }
+
+    const directUrl = note.pdfUrl || note.resourceUrl || '';
+    if (directUrl) {
+      setResolvedPdfUrl(directUrl);
+      setLoadingPdf(false);
+      return;
+    }
+
+    if (note._id) {
+      let active = true;
+      setLoadingPdf(true);
+      api.getContentById(note._id)
+        .then((res) => {
+          if (!active) return;
+          if (res.success && res.content) {
+            setResolvedPdfUrl(res.content.pdfUrl || res.content.resourceUrl || '');
+          }
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (active) setLoadingPdf(false);
+        });
+      return () => { active = false; };
+    }
+  }, [isOpen, note]);
+
   if (!note) return null;
 
-  const pdfUrl = note.pdfUrl || note.resourceUrl || '';
+  const pdfUrl = resolvedPdfUrl;
 
   const handleDownload = () => {
     if (!pdfUrl) return;
@@ -96,7 +132,12 @@ export const NoteReaderModal = ({ note, isOpen, onClose }) => {
 
         {/* Embedded PDF Viewer */}
         <div className="w-full h-[65vh] rounded-2xl overflow-hidden border border-slate-200 bg-slate-100 shadow-inner flex flex-col">
-          {pdfUrl ? (
+          {loadingPdf ? (
+            <div className="m-auto text-center p-6 space-y-3">
+              <Loader2 className="w-8 h-8 text-rose-600 animate-spin mx-auto" />
+              <p className="text-xs text-slate-600 font-semibold">Loading PDF document...</p>
+            </div>
+          ) : pdfUrl ? (
             <iframe
               src={`${pdfUrl}#toolbar=1&navpanes=0`}
               title={note.title}
